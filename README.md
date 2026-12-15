@@ -1,20 +1,29 @@
-# Video Player (base)
+# Vdplay
 
-Minimal Android video player. Pick a video from the device with the "Open"
-button (or open one from a file manager) and play it with the standard
-play/pause/seek controls. No third-party dependencies, so no extra permissions.
+Android video player (Media3 / ExoPlayer). Every push to `main` builds an APK
+with GitHub Actions and commits it to `apk/VideoPlayer-debug.apk`.
 
-- minSdk 24, targetSdk 34, plain Java, `VideoView` + `MediaController`
+## Features
 
-## Get the APK
+**Library**
+- Browse by folder or all videos, thumbnails, resume progress bars
+- Search, sort (newest, name, size, duration)
+- Open files from the file picker, play network links (http/https, HLS, DASH)
+- Opens videos from other apps (file managers, browsers)
 
-**Option A: GitHub (no local setup)**
-1. Create a new GitHub repo and upload the contents of this folder (keep the `.github` folder).
-2. Open the repo's **Actions** tab, choose **Build APK**, and click **Run workflow**
-   (it also runs on every push to `main`).
-3. When it finishes, download `video-player-debug-apk` from the run's Artifacts,
-   unzip it, and install `app-debug.apk` on your phone (allow installs from unknown sources).
+**Player**
+- Title bar, back button, HW/SW decoder switch
+- Playlist, audio track picker, subtitle picker (plus load .srt/.vtt/.ass files)
+- Previous / play-pause / next
+- Seek bar with chapter gaps and a chapter menu (reads MKV chapters)
+- Playback speed, screen rotation lock, control lock
+- Aspect modes (fit, crop, stretch), picture-in-picture
+- Audio-only mode, repeat (off/all/one), shuffle
+- Gestures: swipe left side for brightness, right side for volume, swipe sideways to seek,
+  double-tap sides for 10s skip, double-tap centre to pause, long-press for 2x speed,
+  pinch to zoom
+- Remembers where you stopped in each video
 
-**Option B: Android Studio**
-Open this folder, wait for the Gradle sync, then Build > Build APK(s).
-The file is at `app/build/outputs/apk/debug/app-debug.apk`.
+## Not yet included
+- FFmpeg software audio decoder (AC3/E-AC3/DTS audio may be silent on some phones)
+- Background playback service with a notification
