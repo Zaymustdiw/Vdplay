@@ -535,12 +535,12 @@ public class LibraryActivity extends Activity {
                         ? "  •  " + vid.bucket : ""));
 
                 String id = vid.uri.toString();
-                long pos = Util.resumePos(LibraryActivity.this, id);
+                long resumeAt = Util.resumePos(LibraryActivity.this, id);
                 long dur = Util.resumeDur(LibraryActivity.this, id);
-                if (pos > 0 && dur > 0) {
+                if (resumeAt > 0 && dur > 0) {
                     progress.setVisibility(View.VISIBLE);
                     progress.setMax(1000);
-                    progress.setProgress((int) (1000L * pos / dur));
+                    progress.setProgress((int) (1000L * resumeAt / dur));
                 } else {
                     progress.setVisibility(View.GONE);
                 }
