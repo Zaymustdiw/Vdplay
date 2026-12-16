@@ -2,7 +2,6 @@ package com.example.videoplayer;
 
 import android.Manifest;
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.ClipData;
 import android.content.ContentUris;
 import android.content.Intent;
@@ -30,6 +29,7 @@ import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.ProgressBar;
 import android.widget.TextView;
@@ -84,6 +84,7 @@ public class LibraryActivity extends Activity {
     private TextView tabFolders;
     private TextView tabVideos;
     private TextView path;
+    private TextView headerCount;
     private View emptyBox;
     private TextView emptyText;
     private Button btnGrant;
@@ -100,14 +101,15 @@ public class LibraryActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_library);
-        getWindow().setStatusBarColor(0xFF121212);
-        getWindow().setNavigationBarColor(0xFF121212);
+        getWindow().setStatusBarColor(0xFF1A2745);
+        getWindow().setNavigationBarColor(0xFF07080C);
 
         list = findViewById(R.id.list);
         search = findViewById(R.id.search);
         tabFolders = findViewById(R.id.tab_folders);
         tabVideos = findViewById(R.id.tab_videos);
         path = findViewById(R.id.path);
+        headerCount = findViewById(R.id.header_count);
         emptyBox = findViewById(R.id.empty_box);
         emptyText = findViewById(R.id.empty_text);
         btnGrant = findViewById(R.id.btn_grant);
@@ -302,9 +304,12 @@ public class LibraryActivity extends Activity {
         }
 
         int on = 0xFFFFFFFF;
-        int off = 0xFF808080;
+        int off = 0xFF9AA6BD;
         tabFolders.setTextColor(showFolders ? on : off);
         tabVideos.setTextColor(showFolders ? off : on);
+        tabFolders.setBackgroundResource(showFolders ? R.drawable.bg_tab_on : 0);
+        tabVideos.setBackgroundResource(showFolders ? 0 : R.drawable.bg_tab_on);
+        headerCount.setText(all.size() + (all.size() == 1 ? " video" : " videos"));
 
         if (insideFolder) {
             path.setVisibility(View.VISIBLE);
@@ -403,50 +408,66 @@ public class LibraryActivity extends Activity {
 
     private void showSortDialog() {
         String[] names = {"Newest first", "Name (A–Z)", "Largest first", "Longest first"};
-        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle("Sort by")
-                .setSingleChoiceItems(names, sort, (d, which) -> {
-                    sort = which;
-                    Util.prefs(this).edit().putInt("sort", sort).apply();
-                    d.dismiss();
-                    rebuild();
-                })
-                .show();
+        GlassSheet sheet = new GlassSheet(this, "Sort by");
+        for (int i = 0; i < names.length; i++) {
+            final int idx = i;
+            sheet.choice(names[i], sort == i, () -> {
+                sort = idx;
+                Util.prefs(this).edit().putInt("sort", sort).apply();
+                rebuild();
+            });
+        }
+        sheet.show();
     }
 
     private void showUrlDialog() {
+        GlassSheet sheet = new GlassSheet(this, "Open network stream").withKeyboard();
+
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(Util.dp(this, 24), Util.dp(this, 4), Util.dp(this, 24), Util.dp(this, 16));
+
         EditText input = new EditText(this);
         input.setHint("https://example.com/video.mp4");
         input.setInputType(InputType.TYPE_TEXT_VARIATION_URI);
         input.setSingleLine(true);
-        int pad = Util.dp(this, 20);
-        FrameHolder holder = new FrameHolder(this, input, pad);
-        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle("Open network stream")
-                .setView(holder)
-                .setPositiveButton("Play", (d, w) -> {
-                    String url = input.getText().toString().trim();
-                    if (url.isEmpty()) return;
-                    if (!url.contains("://")) url = "https://" + url;
-                    List<String> u = new ArrayList<>();
-                    List<String> t = new ArrayList<>();
-                    u.add(url);
-                    t.add(Uri.parse(url).getLastPathSegment() == null
-                            ? url : Uri.parse(url).getLastPathSegment());
-                    startPlayer(u, t, 0);
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
-    }
+        input.setImeOptions(EditorInfo.IME_ACTION_GO);
+        input.setTextColor(0xFFFFFFFF);
+        input.setHintTextColor(0xFF8A94A8);
+        input.setBackgroundResource(R.drawable.bg_glass_pill);
+        input.setPadding(Util.dp(this, 22), 0, Util.dp(this, 22), 0);
+        box.addView(input, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Util.dp(this, 50)));
 
-    /** Tiny wrapper that gives the dialog's input some padding. */
-    private static final class FrameHolder extends android.widget.FrameLayout {
-        FrameHolder(android.content.Context c, View child, int pad) {
-            super(c);
-            setPadding(pad, pad / 2, pad, 0);
-            addView(child, new LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        }
+        TextView play = GlassSheet.chip(this, "Play", true);
+        play.setTextSize(16);
+        LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Util.dp(this, 48));
+        pp.topMargin = Util.dp(this, 14);
+        box.addView(play, pp);
+
+        Runnable go = () -> {
+            String url = input.getText().toString().trim();
+            if (url.isEmpty()) return;
+            if (!url.contains("://")) url = "https://" + url;
+            sheet.dismiss();
+            String last = Uri.parse(url).getLastPathSegment();
+            List<String> u = new ArrayList<>();
+            List<String> t = new ArrayList<>();
+            u.add(url);
+            t.add(last == null ? url : last);
+            startPlayer(u, t, 0);
+        };
+        play.setOnClickListener(v -> go.run());
+        input.setOnEditorActionListener((v, action, e) -> {
+            if (action == EditorInfo.IME_ACTION_GO) {
+                go.run();
+                return true;
+            }
+            return false;
+        });
+
+        sheet.view(box).show();
     }
 
     private void pickFiles() {

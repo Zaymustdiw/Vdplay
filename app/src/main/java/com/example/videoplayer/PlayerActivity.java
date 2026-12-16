@@ -1,13 +1,13 @@
 package com.example.videoplayer;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.app.PictureInPictureParams;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.ActivityInfo;
 import android.content.res.Configuration;
+import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -51,7 +51,11 @@ import androidx.media3.exoplayer.trackselection.DefaultTrackSelector;
 import androidx.media3.ui.AspectRatioFrameLayout;
 import androidx.media3.ui.PlayerView;
 
+import java.io.File;
 import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -65,6 +69,7 @@ import java.util.concurrent.Executors;
 public class PlayerActivity extends Activity {
 
     private static final int REQ_SUBTITLE = 10;
+    private static final int REQ_FONT = 11;
     private static final long CONTROLS_TIMEOUT_MS = 4000;
 
     private static final float[] SPEEDS = {0.25f, 0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f, 3f};
@@ -98,6 +103,7 @@ public class PlayerActivity extends Activity {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final ExecutorService io = Executors.newSingleThreadExecutor();
     private SharedPreferences prefs;
+    private SubtitleStyle subStyle;
     private AudioManager audio;
 
     private boolean softwareDecoding;
@@ -156,6 +162,7 @@ public class PlayerActivity extends Activity {
         prefs = Util.prefs(this);
         audio = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
         softwareDecoding = prefs.getBoolean("sw", false);
+        subStyle = SubtitleStyle.load(this);
 
         bindViews();
         setupClicks();
@@ -270,6 +277,10 @@ public class PlayerActivity extends Activity {
         findViewById(R.id.btn_playlist).setOnClickListener(v -> act(this::showPlaylist));
         btnAudio.setOnClickListener(v -> act(() -> showTrackDialog(C.TRACK_TYPE_AUDIO)));
         btnSubs.setOnClickListener(v -> act(() -> showTrackDialog(C.TRACK_TYPE_TEXT)));
+        btnSubs.setOnLongClickListener(v -> {
+            showSubtitleStyle();
+            return true;
+        });
         tvHw.setOnClickListener(v -> act(this::toggleDecoder));
         btnPlay.setOnClickListener(v -> act(this::togglePlay));
         btnPrev.setOnClickListener(v -> act(() -> player.seekToPrevious()));
@@ -344,6 +355,7 @@ public class PlayerActivity extends Activity {
         }
         player.addListener(new PlayerListener());
         playerView.setPlayer(player);
+        subStyle.applyTo(playerView.getSubtitleView());
         playerView.setResizeMode(RESIZE_MODES[resizeIdx]);
     }
 
@@ -553,9 +565,19 @@ public class PlayerActivity extends Activity {
     private void updateToggleIcons() {
         btnRepeat.setImageResource(repeatMode == Player.REPEAT_MODE_ONE
                 ? R.drawable.ic_repeat_one : R.drawable.ic_repeat);
-        btnRepeat.setAlpha(repeatMode == Player.REPEAT_MODE_OFF ? 0.45f : 1f);
-        btnShuffle.setAlpha(shuffle ? 1f : 0.45f);
-        btnHeadphones.setAlpha(audioOnly ? 1f : 0.45f);
+        tint(btnRepeat, repeatMode != Player.REPEAT_MODE_OFF);
+        tint(btnShuffle, shuffle);
+        tint(btnHeadphones, audioOnly);
+    }
+
+    private void tint(ImageButton b, boolean on) {
+        if (on) {
+            b.setColorFilter(GlassSheet.ACCENT);
+            b.setAlpha(1f);
+        } else {
+            b.clearColorFilter();
+            b.setAlpha(0.6f);
+        }
     }
 
     // ---- actions ----------------------------------------------------------
@@ -686,60 +708,53 @@ public class PlayerActivity extends Activity {
 
     // ---- dialogs ----------------------------------------------------------
 
-    private AlertDialog.Builder dialog(String title) {
-        return new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle(title);
+    private GlassSheet sheet(String title) {
+        return new GlassSheet(this, title).onDismiss(this::hideSystemUi);
     }
 
     private void showSpeedDialog() {
-        String[] names = new String[SPEEDS.length];
-        int checked = 3;
-        for (int i = 0; i < SPEEDS.length; i++) {
-            names[i] = Float.toString(SPEEDS[i]) + "×";
-            if (Math.abs(SPEEDS[i] - speed) < 0.01f) checked = i;
+        GlassSheet s = sheet("Playback speed");
+        for (float sp : SPEEDS) {
+            final float v = sp;
+            s.choice(Float.toString(sp) + "×", Math.abs(sp - speed) < 0.01f, () -> {
+                speed = v;
+                player.setPlaybackSpeed(speed);
+                tvSpeed.setText(Float.toString(speed));
+            });
         }
-        dialog("Playback speed").setSingleChoiceItems(names, checked, (d, which) -> {
-            speed = SPEEDS[which];
-            player.setPlaybackSpeed(speed);
-            tvSpeed.setText(Float.toString(speed));
-            d.dismiss();
-        }).setOnDismissListener(d -> hideSystemUi()).show();
+        s.show();
     }
 
     private void showPlaylist() {
         int n = mediaItems.size();
-        String[] names = new String[n];
+        GlassSheet s = sheet("Playlist  ·  " + n);
+        int current = player.getCurrentMediaItemIndex();
         for (int i = 0; i < n; i++) {
+            final int idx = i;
             CharSequence t = mediaItems.get(i).mediaMetadata.title;
-            names[i] = (i + 1) + ".  " + (t == null ? mediaItems.get(i).mediaId : t);
+            s.choice((i + 1) + ".  " + (t == null ? mediaItems.get(i).mediaId : t),
+                    i == current, () -> {
+                        player.seekTo(idx, 0);
+                        player.play();
+                    });
         }
-        dialog("Playlist (" + n + ")")
-                .setSingleChoiceItems(names, player.getCurrentMediaItemIndex(), (d, which) -> {
-                    player.seekTo(which, 0);
-                    player.play();
-                    d.dismiss();
-                })
-                .setOnDismissListener(d -> hideSystemUi())
-                .show();
+        s.show();
     }
 
     private void showChapterDialog() {
         if (chapters.isEmpty()) return;
         long pos = player.getCurrentPosition();
         int current = 0;
-        String[] names = new String[chapters.size()];
-        for (int i = 0; i < names.length; i++) {
-            ChapterParser.Chapter c = chapters.get(i);
-            names[i] = Util.fmtTime(c.startMs) + "    " + c.title;
-            if (c.startMs <= pos) current = i;
+        for (int i = 0; i < chapters.size(); i++) {
+            if (chapters.get(i).startMs <= pos) current = i;
         }
-        dialog("Chapters")
-                .setSingleChoiceItems(names, current, (d, which) -> {
-                    player.seekTo(chapters.get(which).startMs);
-                    d.dismiss();
-                })
-                .setOnDismissListener(d -> hideSystemUi())
-                .show();
+        GlassSheet s = sheet("Chapters");
+        for (int i = 0; i < chapters.size(); i++) {
+            final ChapterParser.Chapter c = chapters.get(i);
+            s.choice(Util.fmtTime(c.startMs) + "    " + c.title, i == current,
+                    () -> player.seekTo(c.startMs));
+        }
+        s.show();
     }
 
     private String trackLabel(Format f, int n, int type) {
@@ -771,20 +786,22 @@ public class PlayerActivity extends Activity {
         return sb.toString();
     }
 
+    private void selectTrack(int type, Tracks.Group group, int index) {
+        TrackSelectionParameters.Builder b = player.getTrackSelectionParameters().buildUpon();
+        b.setTrackTypeDisabled(type, false);
+        b.setOverrideForType(new TrackSelectionOverride(group.getMediaTrackGroup(), index));
+        player.setTrackSelectionParameters(b.build());
+    }
+
     private void showTrackDialog(int type) {
+        boolean isText = type == C.TRACK_TYPE_TEXT;
         Tracks tracks = player.getCurrentTracks();
+
         List<String> labels = new ArrayList<>();
         List<Tracks.Group> groups = new ArrayList<>();
         List<Integer> indexes = new ArrayList<>();
-        int checked = 0;
+        List<Boolean> selected = new ArrayList<>();
         boolean anySelected = false;
-
-        boolean isText = type == C.TRACK_TYPE_TEXT;
-        if (isText) {
-            labels.add("Off");
-            groups.add(null);
-            indexes.add(-1);
-        }
         int n = 0;
         for (Tracks.Group g : tracks.getGroups()) {
             if (g.getType() != type) continue;
@@ -794,44 +811,40 @@ public class PlayerActivity extends Activity {
                 labels.add(trackLabel(g.getTrackFormat(i), n, type));
                 groups.add(g);
                 indexes.add(i);
-                if (g.isTrackSelected(i)) {
-                    checked = labels.size() - 1;
-                    anySelected = true;
-                }
+                boolean sel = g.isTrackSelected(i);
+                selected.add(sel);
+                if (sel) anySelected = true;
             }
         }
-        if (isText && !anySelected) checked = 0;
-        if (isText) {
-            labels.add("Load subtitle file…");
-            groups.add(null);
-            indexes.add(-2);
-        }
-        if (labels.isEmpty()) {
+        if (!isText && labels.isEmpty()) {
             toast("No audio tracks");
             return;
         }
 
-        dialog(isText ? "Subtitles" : "Audio track")
-                .setSingleChoiceItems(labels.toArray(new String[0]), checked, (d, which) -> {
-                    d.dismiss();
-                    int idx = indexes.get(which);
-                    TrackSelectionParameters.Builder b =
-                            player.getTrackSelectionParameters().buildUpon();
-                    if (idx == -2) {
-                        pickSubtitleFile();
-                        return;
-                    }
-                    if (idx == -1) {
-                        b.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true);
-                    } else {
-                        b.setTrackTypeDisabled(type, false);
-                        b.setOverrideForType(new TrackSelectionOverride(
-                                groups.get(which).getMediaTrackGroup(), idx));
-                    }
-                    player.setTrackSelectionParameters(b.build());
-                })
-                .setOnDismissListener(d -> hideSystemUi())
-                .show();
+        GlassSheet s = sheet(isText ? "Subtitles" : "Audio track");
+        if (isText) {
+            s.choice("Off", !anySelected, () -> player.setTrackSelectionParameters(
+                    player.getTrackSelectionParameters().buildUpon()
+                            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true).build()));
+        }
+        for (int i = 0; i < labels.size(); i++) {
+            final Tracks.Group g = groups.get(i);
+            final int idx = indexes.get(i);
+            s.choice(labels.get(i), selected.get(i), () -> selectTrack(type, g, idx));
+        }
+        if (isText) {
+            s.action(R.drawable.ic_add, "Load subtitle file…", this::pickSubtitleFile);
+            s.action(R.drawable.ic_text_format, "Subtitle style…", this::showSubtitleStyle);
+        }
+        s.show();
+    }
+
+    private void showSubtitleStyle() {
+        if (player == null) return;
+        SubtitleSheet.show(this, subStyle,
+                () -> subStyle.applyTo(playerView.getSubtitleView()),
+                this::pickFont,
+                this::hideSystemUi);
     }
 
     private void pickSubtitleFile() {
@@ -841,12 +854,23 @@ public class PlayerActivity extends Activity {
         startActivityForResult(i, REQ_SUBTITLE);
     }
 
+    private void pickFont() {
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        i.addCategory(Intent.CATEGORY_OPENABLE);
+        i.setType("*/*");
+        startActivityForResult(i, REQ_FONT);
+    }
+
     @Override
     protected void onActivityResult(int req, int result, Intent data) {
         super.onActivityResult(req, result, data);
-        if (req != REQ_SUBTITLE || result != RESULT_OK || data == null || data.getData() == null) {
+        boolean ok = result == RESULT_OK && data != null && data.getData() != null;
+        if (req == REQ_FONT) {
+            if (ok) importFont(data.getData());
+            showSubtitleStyle();
             return;
         }
+        if (req != REQ_SUBTITLE || !ok) return;
         Uri uri = data.getData();
         try {
             getContentResolver().takePersistableUriPermission(
@@ -879,6 +903,38 @@ public class PlayerActivity extends Activity {
         player.setMediaItems(mediaItems, idx, pos);
         player.prepare();
         toast("Subtitles loaded");
+    }
+
+    /** Copies a picked .ttf/.otf into app storage and selects it as the subtitle font. */
+    private void importFont(Uri uri) {
+        try {
+            File dir = getFilesDir();
+            File[] old = dir.listFiles();
+            if (old != null) {
+                for (File f : old) {
+                    if (f.getName().startsWith("subfont_")) f.delete();
+                }
+            }
+            File out = new File(dir, "subfont_" + System.currentTimeMillis() + ".ttf");
+            try (InputStream in = getContentResolver().openInputStream(uri);
+                 OutputStream os = new FileOutputStream(out)) {
+                if (in == null) throw new IllegalStateException("no stream");
+                byte[] buf = new byte[16384];
+                int n;
+                while ((n = in.read(buf)) > 0) os.write(buf, 0, n);
+            }
+            Typeface.createFromFile(out); // throws if the file isn't a usable font
+            String name = Util.displayName(this, uri);
+            int dot = name.lastIndexOf('.');
+            if (dot > 0) name = name.substring(0, dot);
+            subStyle.customPath = out.getAbsolutePath();
+            subStyle.customName = name;
+            subStyle.font = -1;
+            subStyle.save(this);
+            subStyle.applyTo(playerView.getSubtitleView());
+        } catch (Exception e) {
+            toast("Couldn't load that font file");
+        }
     }
 
     // ---- controls visibility ---------------------------------------------
@@ -944,10 +1000,10 @@ public class PlayerActivity extends Activity {
                 float w = root.getWidth();
                 if (e.getX() < w / 3f) {
                     seekBy(-10_000);
-                    showIndicator("⏪  10s", 600);
+                    showIndicator("−10s", 600);
                 } else if (e.getX() > w * 2f / 3f) {
                     seekBy(10_000);
-                    showIndicator("10s  ⏩", 600);
+                    showIndicator("+10s", 600);
                 } else {
                     togglePlay();
                 }
@@ -1074,11 +1130,11 @@ public class PlayerActivity extends Activity {
                 return true;
             case KeyEvent.KEYCODE_DPAD_LEFT:
                 seekBy(-10_000);
-                showIndicator("⏪  10s", 600);
+                showIndicator("−10s", 600);
                 return true;
             case KeyEvent.KEYCODE_DPAD_RIGHT:
                 seekBy(10_000);
-                showIndicator("10s  ⏩", 600);
+                showIndicator("+10s", 600);
                 return true;
             default:
                 return super.onKeyDown(keyCode, event);

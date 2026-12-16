@@ -24,6 +24,15 @@ with GitHub Actions and commits it to `apk/VideoPlayer-debug.apk`.
   pinch to zoom
 - Remembers where you stopped in each video
 
+**Look**
+- Frosted-glass interface: translucent panels, pills and round buttons with light rims;
+  menus are glass sheets that blur the video behind them on Android 12+
+
+**Subtitle style** (subtitle button, then "Subtitle style", or long-press the subtitle button)
+- Size, height from the bottom, font (9 built-in, plus your own .ttf/.otf file), bold, italic
+- Text colour, background (none / light / dark / solid), edge (none / outline / shadow / raised)
+- Optional: use the styling stored inside the subtitle file; live preview; reset to default
+
 ## Not yet included
 - FFmpeg software audio decoder (AC3/E-AC3/DTS audio may be silent on some phones)
 - Background playback service with a notification
