@@ -1,0 +1,60 @@
+12-17 12:27:09.538   980   980 D CarrierSvcBindHelper: onHandleForceStop: [com.example.videoplayer]
+12-17 12:27:09.558   485  1736 V ActivityManager: Got obituary of 7690:com.example.videoplayer
+12-17 12:27:09.708   485  1736 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10000000 pkg=Demo cmp=com.example.videoplayer/.PlayerActivity (has extras)} from uid 2000
+12-17 12:27:09.809   485   843 D CoreBackPreview: Window{9fb2700 u0 Splash Screen com.example.videoplayer}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@f55157e, mPriority=0}
+12-17 12:27:10.101   485   517 I ActivityManager: Start proc 7779:com.example.videoplayer/u0a174 for next-top-activity {com.example.videoplayer/com.example.videoplayer.PlayerActivity}
+12-17 12:27:10.137  7779  7779 I ple.videoplayer: Late-enabling -Xcheck:jni
+12-17 12:27:10.157  7779  7779 I ple.videoplayer: Using CollectorTypeCC GC.
+12-17 12:27:10.158  7779  7779 W ple.videoplayer: Unexpected CPU variant for x86: x86_64.
+12-17 12:27:10.158  7779  7779 W ple.videoplayer: Known variants: atom, sandybridge, silvermont, kabylake, default
+12-17 12:27:10.206  7779  7779 W ziparchive: Unable to open '/data/app/~~GY9WWxeMeZ4BEUciJwYaWw==/com.example.videoplayer-VAHAyfxMHX5DJeZ0OCwqgQ==/base.dm': No such file or directory
+12-17 12:27:10.207  7779  7779 W ziparchive: Unable to open '/data/app/~~GY9WWxeMeZ4BEUciJwYaWw==/com.example.videoplayer-VAHAyfxMHX5DJeZ0OCwqgQ==/base.dm': No such file or directory
+12-17 12:27:10.305   485  1736 I WindowManager: finishDrawing of orientation change: Window{9fb2700 u0 Splash Screen com.example.videoplayer} 119ms
+12-17 12:27:10.457  7779  7779 D nativeloader: Configuring classloader-namespace for other apk /data/app/~~GY9WWxeMeZ4BEUciJwYaWw==/com.example.videoplayer-VAHAyfxMHX5DJeZ0OCwqgQ==/base.apk. target_sdk_version=34, uses_libraries=, library_path=/data/app/~~GY9WWxeMeZ4BEUciJwYaWw==/com.example.videoplayer-VAHAyfxMHX5DJeZ0OCwqgQ==/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/com.example.videoplayer
+12-17 12:27:10.505  7779  7779 V GraphicsEnvironment: ANGLE Developer option for 'com.example.videoplayer' set to: 'default'
+12-17 12:27:10.505  7779  7779 V GraphicsEnvironment: ANGLE GameManagerService for com.example.videoplayer: false
+12-17 12:27:10.819  7779  7779 W ple.videoplayer: Accessing hidden method Landroid/media/AudioTrack;->getLatency()I (unsupported, reflection, allowed)
+12-17 12:27:10.953   485   560 I MediaFocusControl: requestAudioFocus() from uid/pid 10174/7779 AA=USAGE_MEDIA/CONTENT_TYPE_MOVIE clientId=android.media.AudioManager@9863801androidx.media3.exoplayer.AudioFocusManager$$ExternalSyntheticLambda0@4fc56a6 callingPack=com.example.videoplayer req=1 flags=0x0 sdk=34
+12-17 12:27:10.965   485   560 D CoreBackPreview: Window{a3ecd23 u0 com.example.videoplayer/com.example.videoplayer.PlayerActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@52b47d9, mPriority=0}
+12-17 12:27:14.071   485   505 W ziparchive: Unable to open '/data/app/~~GY9WWxeMeZ4BEUciJwYaWw==/com.example.videoplayer-VAHAyfxMHX5DJeZ0OCwqgQ==/base.dm': No such file or directory
+12-17 12:27:14.071   485   505 I ActivityTaskManager: Displayed com.example.videoplayer/.PlayerActivity: +4s361ms
+12-17 12:27:14.738   485  1743 D CoreBackPreview: Window{9fb2700 u0 Splash Screen com.example.videoplayer}: Setting back callback null
+12-17 12:27:14.782   485  1736 W InputManager-JNI: Input channel object '9fb2700 Splash Screen com.example.videoplayer (client)' was disposed without first being removed with the input manager!
+12-17 12:27:15.569   485  1804 I WindowManager: finishDrawing of orientation change: Window{a3ecd23 u0 com.example.videoplayer/com.example.videoplayer.PlayerActivity} 932ms
+12-17 12:27:15.579   485   509 I WindowManager: Screen frozen for +1s503ms due to Window{a3ecd23 u0 com.example.videoplayer/com.example.videoplayer.PlayerActivity}
+12-17 12:27:16.111  1491  1491 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.example.videoplayer fieldId=-1 fieldName=null extras=null}, false)
+12-17 12:27:17.032  7779  7861 D ProfileInstaller: Installing profile for com.example.videoplayer
+12-17 12:27:19.088   485   560 I ActivityManager: Force stopping com.example.videoplayer appid=10174 user=0: from pid 7869
+12-17 12:27:19.192   485   560 I ActivityManager: Killing 7779:com.example.videoplayer/u0a174 (adj 0): stop com.example.videoplayer due to from pid 7869
+12-17 12:27:19.193   485   560 W ActivityTaskManager: Force removing ActivityRecord{3c8a832 u0 com.example.videoplayer/.PlayerActivity} t12 f}}: app died, no saved state
+12-17 12:27:19.195   485   560 W InputManager-JNI: Input channel object 'a3ecd23 com.example.videoplayer/com.example.videoplayer.PlayerActivity (client)' was disposed without first being removed with the input manager!
+12-17 12:27:19.201   485   560 W InputManager-JNI: Input channel object 'Letterbox_left_ActivityRecord{3c8a832 u0 com.example.videoplayer/.PlayerActivity} t12} (client)' was disposed without first being removed with the input manager!
+12-17 12:27:19.202   485   560 W InputManager-JNI: Input channel object 'Letterbox_top_ActivityRecord{3c8a832 u0 com.example.videoplayer/.PlayerActivity} t12} (client)' was disposed without first being removed with the input manager!
+12-17 12:27:19.202   485   560 W InputManager-JNI: Input channel object 'Letterbox_right_ActivityRecord{3c8a832 u0 com.example.videoplayer/.PlayerActivity} t12} (client)' was disposed without first being removed with the input manager!
+12-17 12:27:19.202   485   560 W InputManager-JNI: Input channel object 'Letterbox_bottom_ActivityRecord{3c8a832 u0 com.example.videoplayer/.PlayerActivity} t12} (client)' was disposed without first being removed with the input manager!
+12-17 12:27:19.802   980   980 D CarrierSvcBindHelper: onHandleForceStop: [com.example.videoplayer]
+12-17 12:27:19.832   485  1822 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10000000 pkg=Demo cmp=com.example.videoplayer/.PlayerActivity (has extras)} from uid 2000
+12-17 12:27:19.838   485   560 V ActivityManager: Got obituary of 7779:com.example.videoplayer
+12-17 12:27:19.981  7890  7890 I ple.videoplayer: Late-enabling -Xcheck:jni
+12-17 12:27:20.006  7890  7890 I ple.videoplayer: Using CollectorTypeCC GC.
+12-17 12:27:20.007  7890  7890 W ple.videoplayer: Unexpected CPU variant for x86: x86_64.
+12-17 12:27:20.007  7890  7890 W ple.videoplayer: Known variants: atom, sandybridge, silvermont, kabylake, default
+12-17 12:27:20.015   485   503 I ActivityManager: Start proc 7890:com.example.videoplayer/u0a174 for next-top-activity {com.example.videoplayer/com.example.videoplayer.PlayerActivity}
+12-17 12:27:20.267  7890  7890 W ziparchive: Unable to open '/data/app/~~GY9WWxeMeZ4BEUciJwYaWw==/com.example.videoplayer-VAHAyfxMHX5DJeZ0OCwqgQ==/base.dm': No such file or directory
+12-17 12:27:20.267  7890  7890 W ziparchive: Unable to open '/data/app/~~GY9WWxeMeZ4BEUciJwYaWw==/com.example.videoplayer-VAHAyfxMHX5DJeZ0OCwqgQ==/base.dm': No such file or directory
+12-17 12:27:20.485   485  1736 D CoreBackPreview: Window{e0311f2 u0 Splash Screen com.example.videoplayer}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@b0e06c0, mPriority=0}
+12-17 12:27:20.936  7890  7890 D nativeloader: Configuring classloader-namespace for other apk /data/app/~~GY9WWxeMeZ4BEUciJwYaWw==/com.example.videoplayer-VAHAyfxMHX5DJeZ0OCwqgQ==/base.apk. target_sdk_version=34, uses_libraries=, library_path=/data/app/~~GY9WWxeMeZ4BEUciJwYaWw==/com.example.videoplayer-VAHAyfxMHX5DJeZ0OCwqgQ==/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/com.example.videoplayer
+12-17 12:27:20.969  7890  7890 V GraphicsEnvironment: ANGLE Developer option for 'com.example.videoplayer' set to: 'default'
+12-17 12:27:20.989  7890  7890 V GraphicsEnvironment: ANGLE GameManagerService for com.example.videoplayer: false
+12-17 12:27:21.915  7890  7890 W ple.videoplayer: Accessing hidden method Landroid/media/AudioTrack;->getLatency()I (unsupported, reflection, allowed)
+12-17 12:27:22.010   485  1804 I MediaFocusControl: requestAudioFocus() from uid/pid 10174/7890 AA=USAGE_MEDIA/CONTENT_TYPE_MOVIE clientId=android.media.AudioManager@4fc56a6androidx.media3.exoplayer.AudioFocusManager$$ExternalSyntheticLambda0@c3ba8e7 callingPack=com.example.videoplayer req=1 flags=0x0 sdk=34
+12-17 12:27:22.039   485   502 D CoreBackPreview: Window{7c06e6f u0 com.example.videoplayer/com.example.videoplayer.PlayerActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@4762805, mPriority=0}
+12-17 12:27:25.764   485   505 W ziparchive: Unable to open '/data/app/~~GY9WWxeMeZ4BEUciJwYaWw==/com.example.videoplayer-VAHAyfxMHX5DJeZ0OCwqgQ==/base.dm': No such file or directory
+12-17 12:27:25.765   485   505 I ActivityTaskManager: Displayed com.example.videoplayer/.PlayerActivity: +5s949ms
+12-17 12:27:26.402   485  1078 D CoreBackPreview: Window{e0311f2 u0 Splash Screen com.example.videoplayer}: Setting back callback null
+12-17 12:27:26.406   485  2346 W InputManager-JNI: Input channel object 'e0311f2 Splash Screen com.example.videoplayer (client)' was disposed without first being removed with the input manager!
+12-17 12:27:26.878   485   502 I WindowManager: finishDrawing of orientation change: Window{7c06e6f u0 com.example.videoplayer/com.example.videoplayer.PlayerActivity} 538ms
+12-17 12:27:26.921   485   509 I WindowManager: Screen frozen for +1s150ms due to Window{7c06e6f u0 com.example.videoplayer/com.example.videoplayer.PlayerActivity}
+12-17 12:27:27.327  1491  1491 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.example.videoplayer fieldId=-1 fieldName=null extras=null}, false)
+12-17 12:27:27.625  7890  7943 D ProfileInstaller: Installing profile for com.example.videoplayer
+12-17 12:27:30.469  7890  7897 I ple.videoplayer: Background concurrent copying GC freed 54629(2990KB) AllocSpace objects, 17(440KB) LOS objects, 49% free, 7113KB/13MB, paused 47us,12us total 374.613ms
