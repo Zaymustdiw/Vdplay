@@ -108,8 +108,10 @@ public class GlassNavBar extends LiquidGlassView {
         LayoutParams lp = (LayoutParams) blob.getLayoutParams();
         int ph = Math.round(7 * density);
         lp.width = Math.round(blobW);
-        lp.topMargin = ph;
-        lp.bottomMargin = ph;
+        lp.height = h - 2 * ph;
+        lp.gravity = Gravity.START | Gravity.CENTER_VERTICAL;
+        lp.topMargin = 0;
+        lp.bottomMargin = 0;
         blob.setLayoutParams(lp);
         blob.setTranslationX(blobLeft(selected));
     }

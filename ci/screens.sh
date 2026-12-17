@@ -68,9 +68,12 @@ SZ=$(sizeof); W=${SZ%x*}; H=${SZ#*x}
 adb shell am force-stop $PKG
 adb shell am start -n $PKG/.LibraryActivity --es ci_mode folders
 sleep 5
-Y=$((H - H * 9 / 100)); X0=$((W * 15 / 100)); X1=$((W * 55 / 100))
+Y=$((H - H * 9 / 100)); X0=$((W * 15 / 100)); X1=$((W * 36 / 100))
 (adb shell input swipe $X0 $Y $X1 $Y 3000 &) ; shot 04-nav-blob-dragging 1.6
-sleep 2
+sleep 3
+adb shell input keyevent KEYCODE_BACK
+adb shell am force-stop com.google.android.documentsui
+adb shell am force-stop com.android.documentsui
 
 # sheets (portrait)
 for sh in sort settings more url subs; do
@@ -83,7 +86,7 @@ done
 adb shell am force-stop $PKG
 adb shell am start -n $PKG/.LibraryActivity --es ci_mode folders --es ci_sheet settings
 sleep 5
-(adb shell input swipe $((W/2)) $((H * 62 / 100)) $((W/2)) $((H * 92 / 100)) 4000 &) ; shot 06-sheet-dragging 2.2
+(adb shell input swipe $((W/2)) $((H * 69 / 100)) $((W/2)) $((H * 93 / 100)) 4000 &) ; shot 06-sheet-dragging 2.2
 sleep 3
 
 # ---- player ----
@@ -93,15 +96,17 @@ play() { # title id extra...
   adb shell am start -n $PKG/.PlayerActivity --esa uris "$BASE/$id" --esa titles "$t" --ei index 0 "$@"
 }
 play "Forest Walk" "$ID_FOREST"
-shot 10-player-controls 3.5
+sleep 14
+adb shell input tap $((H / 2)) $((W / 2))
+shot 10-player-controls 1.5
 play "Chapters Demo" "$ID_CHAP" --es ci_sheet speed
-shot 11-player-speed-sheet 8
+shot 11-player-speed-sheet 24
 play "Chapters Demo" "$ID_CHAP" --es ci_sheet style
-shot 12-player-subtitle-style 8
+shot 12-player-subtitle-style 24
 play "Chapters Demo" "$ID_CHAP" --es ci_sheet subs
-shot 13-player-tracks 8
+shot 13-player-tracks 24
 play "Chapters Demo" "$ID_CHAP" --es ci_sheet chapters
-shot 14-player-chapters 8
+shot 14-player-chapters 24
 
 adb logcat -d -s LiquidGlass:V AndroidRuntime:E '*:S' > "$SHOTS/_logcat.txt" || true
 adb logcat -d | grep -i "FATAL\|videoplayer" | tail -60 >> "$SHOTS/_logcat.txt" || true
