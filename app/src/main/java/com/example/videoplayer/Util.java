@@ -78,4 +78,47 @@ final class Util {
     static long resumeDur(Context c, String id) {
         return prefs(c).getLong("dur:" + id, 0);
     }
+
+    static String fmtClock(long ms) {
+        long s = Math.max(0, ms) / 1000;
+        long h = s / 3600;
+        long m = (s % 3600) / 60;
+        long sec = s % 60;
+        if (h > 0) return String.format(Locale.US, "%02d:%02d:%02d", h, m, sec);
+        return String.format(Locale.US, "%02d:%02d", m, sec);
+    }
+
+    // ---- played / last played ---------------------------------------------
+
+    static void markPlayed(Context c, String id) {
+        prefs(c).edit().putBoolean("played:" + id, true).apply();
+    }
+
+    static boolean isPlayed(Context c, String id) {
+        return prefs(c).getBoolean("played:" + id, false);
+    }
+
+    static void setLast(Context c, String id, String title) {
+        prefs(c).edit().putString("last:id", id).putString("last:title", title).apply();
+    }
+
+    static String lastId(Context c) {
+        return prefs(c).getString("last:id", null);
+    }
+
+    static String lastTitle(Context c) {
+        return prefs(c).getString("last:title", null);
+    }
+
+    static void clearHistory(Context c) {
+        SharedPreferences p = prefs(c);
+        SharedPreferences.Editor e = p.edit();
+        for (String k : p.getAll().keySet()) {
+            if (k.startsWith("pos:") || k.startsWith("dur:") || k.startsWith("played:")
+                    || k.startsWith("last:")) {
+                e.remove(k);
+            }
+        }
+        e.apply();
+    }
 }

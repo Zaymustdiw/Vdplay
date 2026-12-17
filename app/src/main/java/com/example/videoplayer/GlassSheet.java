@@ -1,84 +1,137 @@
 package com.example.videoplayer;
 
 import android.app.Activity;
-import android.app.Dialog;
 import android.content.Context;
 import android.content.res.TypedArray;
 import android.graphics.Color;
 import android.graphics.Typeface;
-import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
-import android.os.Build;
 import android.text.TextUtils;
 import android.util.DisplayMetrics;
 import android.view.Gravity;
+import android.view.MotionEvent;
+import android.view.VelocityTracker;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.view.ViewGroup;
-import android.view.Window;
 import android.view.WindowManager;
+import android.view.inputmethod.InputMethodManager;
+import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import androidx.dynamicanimation.animation.DynamicAnimation;
+import androidx.dynamicanimation.animation.SpringAnimation;
+import androidx.dynamicanimation.animation.SpringForce;
+
 /**
- * Frosted-glass popup used for every menu in the app: a translucent rounded card that
- * floats at the bottom (portrait) or on the right (landscape) and blurs what is behind it
- * on Android 12+. Rows are added with choice(), action() or view().
+ * Every menu in the app. A liquid-glass card that lives inside the activity (so it can
+ * blur and refract what is behind it), springs in from the bottom (portrait) or the right
+ * (landscape) and follows the finger when dragged: let go fast or far enough and it flies
+ * away, otherwise it springs back.
  */
 final class GlassSheet {
 
-    static final int ACCENT = 0xFF7FB0FF;
+    static final int ACCENT = 0xFF8FB4FF;
+
+    private static GlassSheet current;
 
     private final Activity activity;
-    private final Dialog dialog;
+    private final boolean landscape;
+    private final ViewGroup host;
+    private final FrameLayout overlay;
+    private final View scrim;
+    private final Card card;
+    private final LinearLayout header;
+    private final MaxHeightScrollView scroll;
     private final LinearLayout content;
+    private final int margin;
+
     private Runnable onDismiss;
     private boolean keyboard;
+    private boolean dismissed;
+    private boolean shown;
+    private int prevSoftInput;
+    private float size;
+    private SpringAnimation spring;
 
     GlassSheet(Activity a, String title) {
         activity = a;
-        dialog = new Dialog(a, R.style.GlassDialog);
-        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        margin = Util.dp(a, 12);
+        DisplayMetrics dm = a.getResources().getDisplayMetrics();
+        landscape = dm.widthPixels > dm.heightPixels;
+        host = a.findViewById(android.R.id.content);
 
-        FrameLayout wrapper = new FrameLayout(a);
-        int m = Util.dp(a, 12);
-        wrapper.setPadding(m, m, m, m);
+        overlay = new FrameLayout(a);
+        scrim = new View(a);
+        scrim.setBackgroundColor(Color.BLACK);
+        scrim.setAlpha(0f);
+        scrim.setOnClickListener(v -> dismiss());
+        overlay.addView(scrim, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-        LinearLayout card = new LinearLayout(a);
-        card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackgroundResource(R.drawable.bg_glass_sheet);
-        card.setPadding(0, Util.dp(a, 10), 0, Util.dp(a, 10));
+        card = new Card(a);
+        card.setCornerPx(Util.dp(a, 28));
+        card.setBlurPx(Util.dp(a, 24));
+        card.setDepthPx(Util.dp(a, 10));
+        card.setTintColor(0xB30C0C10);
+        card.setClickable(true);
 
+        LinearLayout column = new LinearLayout(a);
+        column.setOrientation(LinearLayout.VERTICAL);
+        column.setPadding(0, 0, 0, Util.dp(a, 10));
+
+        header = new LinearLayout(a);
+        header.setOrientation(LinearLayout.VERTICAL);
+        header.setGravity(Gravity.CENTER_HORIZONTAL);
+        View handle = new View(a);
+        handle.setBackgroundResource(R.drawable.bg_handle);
+        header.addView(handle, new LinearLayout.LayoutParams(Util.dp(a, 38), Util.dp(a, 4)));
+        ((LinearLayout.LayoutParams) handle.getLayoutParams()).topMargin = Util.dp(a, 10);
         if (title != null) {
             TextView t = new TextView(a);
             t.setText(title);
             t.setTextSize(20);
             t.setTypeface(Typeface.DEFAULT_BOLD);
             t.setTextColor(Color.WHITE);
-            t.setPadding(Util.dp(a, 24), Util.dp(a, 10), Util.dp(a, 24), Util.dp(a, 10));
-            card.addView(t);
+            t.setPadding(Util.dp(a, 24), Util.dp(a, 14), Util.dp(a, 24), Util.dp(a, 8));
+            LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            header.addView(t, tp);
+        } else {
+            header.addView(new View(a), new LinearLayout.LayoutParams(1, Util.dp(a, 8)));
         }
+        column.addView(header, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        DisplayMetrics dm = a.getResources().getDisplayMetrics();
-        boolean landscape = dm.widthPixels > dm.heightPixels;
-        int maxH = (int) (dm.heightPixels * (landscape ? 0.74f : 0.62f));
-        MaxHeightScrollView sv = new MaxHeightScrollView(a, maxH);
-        sv.setVerticalScrollBarEnabled(false);
+        int maxH = (int) (dm.heightPixels * (landscape ? 0.62f : 0.58f));
+        scroll = new MaxHeightScrollView(a, maxH);
+        scroll.setVerticalScrollBarEnabled(false);
+        scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
         content = new LinearLayout(a);
         content.setOrientation(LinearLayout.VERTICAL);
-        sv.addView(content, new ViewGroup.LayoutParams(
+        scroll.addView(content, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        card.addView(sv, new LinearLayout.LayoutParams(
+        column.addView(scroll, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        card.addView(column, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        wrapper.addView(card, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        dialog.setContentView(wrapper);
-        dialog.setOnDismissListener(d -> {
-            if (onDismiss != null) onDismiss.run();
-        });
+        FrameLayout.LayoutParams cp;
+        if (landscape) {
+            cp = new FrameLayout.LayoutParams(
+                    Math.min(Util.dp(a, 420), dm.widthPixels * 55 / 100),
+                    ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.END | Gravity.CENTER_VERTICAL);
+        } else {
+            cp = new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM);
+        }
+        cp.setMargins(margin, margin, margin, margin);
+        overlay.addView(card, cp);
     }
 
     GlassSheet onDismiss(Runnable r) {
@@ -91,8 +144,14 @@ final class GlassSheet {
         return this;
     }
 
-    void dismiss() {
-        dialog.dismiss();
+    /** Closes the sheet that is open on this activity, if any. Returns true if one was. */
+    static boolean dismissCurrent(Activity a) {
+        GlassSheet s = current;
+        if (s != null && s.activity == a && !s.dismissed) {
+            s.dismiss();
+            return true;
+        }
+        return false;
     }
 
     // ---- rows -------------------------------------------------------------
@@ -110,7 +169,7 @@ final class GlassSheet {
         row.addView(text(label, checked), new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         row.setOnClickListener(v -> {
-            dialog.dismiss();
+            dismiss();
             if (onPick != null) onPick.run();
         });
         content.addView(row);
@@ -126,11 +185,10 @@ final class GlassSheet {
                 Util.dp(activity, 22), Util.dp(activity, 22));
         ip.setMarginEnd(Util.dp(activity, 14));
         row.addView(icon, ip);
-        TextView t = text(label, false);
-        t.setTextColor(0xFFBBD2FF);
-        row.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        row.addView(text(label, false), new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         row.setOnClickListener(v -> {
-            dialog.dismiss();
+            dismiss();
             if (onClick != null) onClick.run();
         });
         content.addView(row);
@@ -142,34 +200,264 @@ final class GlassSheet {
         return this;
     }
 
+    // ---- show / dismiss ---------------------------------------------------
+
     void show() {
-        Window w = dialog.getWindow();
-        if (w != null) {
-            DisplayMetrics dm = activity.getResources().getDisplayMetrics();
-            boolean landscape = dm.widthPixels > dm.heightPixels;
-            w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-            WindowManager.LayoutParams lp = w.getAttributes();
-            lp.dimAmount = 0.3f;
-            w.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
-            if (landscape) {
-                lp.width = Math.min(Util.dp(activity, 440), dm.widthPixels * 55 / 100);
-                lp.gravity = Gravity.END | Gravity.CENTER_VERTICAL;
-            } else {
-                lp.width = ViewGroup.LayoutParams.MATCH_PARENT;
-                lp.gravity = Gravity.BOTTOM;
-            }
-            lp.height = ViewGroup.LayoutParams.WRAP_CONTENT;
-            if (Build.VERSION.SDK_INT >= 31) {
-                w.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND);
-                lp.setBlurBehindRadius(Util.dp(activity, 22));
-            }
-            if (keyboard) {
-                w.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE
-                        | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
-            }
-            w.setAttributes(lp);
+        if (shown) return;
+        shown = true;
+        if (current != null && !current.dismissed) current.dismiss();
+        current = this;
+
+        if (keyboard) {
+            prevSoftInput = activity.getWindow().getAttributes().softInputMode;
+            activity.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         }
-        dialog.show();
+
+        card.setVisibility(View.INVISIBLE);
+        host.addView(overlay, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        View source = host.getChildAt(0);
+        if (source == overlay) source = null;
+        card.setSource(source);
+
+        overlay.getViewTreeObserver().addOnGlobalLayoutListener(
+                new android.view.ViewTreeObserver.OnGlobalLayoutListener() {
+                    @Override
+                    public void onGlobalLayout() {
+                        if (card.getHeight() <= 0) return;
+                        overlay.getViewTreeObserver().removeOnGlobalLayoutListener(this);
+                        if (dismissed) return;
+                        size = landscape ? card.getWidth() + margin : card.getHeight() + margin;
+                        setOffset(size);
+                        card.setVisibility(View.VISIBLE);
+                        settle(0f, 0f, false);
+                        if (keyboard) focusFirstInput();
+                    }
+                });
+    }
+
+    void dismiss() {
+        if (dismissed) return;
+        dismissed = true;
+        if (current == this) current = null;
+        if (onDismiss != null) onDismiss.run();
+        if (keyboard) {
+            hideKeyboard();
+            activity.getWindow().setSoftInputMode(prevSoftInput);
+        }
+        if (!shown || size <= 0) {
+            finish();
+            return;
+        }
+        settle(size, 0f, true);
+    }
+
+    private void finish() {
+        if (spring != null) spring.cancel();
+        card.setLive(false);
+        if (overlay.getParent() == host) host.removeView(overlay);
+    }
+
+    private void setOffset(float t) {
+        if (landscape) card.setTranslationX(t);
+        else card.setTranslationY(t);
+        float frac = size <= 0 ? 0f : Math.max(0f, Math.min(1f, t / size));
+        scrim.setAlpha(0.42f * (1f - frac));
+    }
+
+    private float offset() {
+        return landscape ? card.getTranslationX() : card.getTranslationY();
+    }
+
+    /** Springs the card to {@code target} (0 = open, size = gone), carrying the finger's velocity. */
+    private void settle(float target, float velocity, boolean thenRemove) {
+        if (spring != null) spring.cancel();
+        DynamicAnimation.ViewProperty prop = landscape
+                ? DynamicAnimation.TRANSLATION_X : DynamicAnimation.TRANSLATION_Y;
+        SpringAnimation a = new SpringAnimation(card, prop);
+        SpringForce f = new SpringForce(target);
+        if (thenRemove) {
+            f.setStiffness(450f);
+            f.setDampingRatio(1f);
+        } else {
+            f.setStiffness(330f);
+            f.setDampingRatio(0.78f);
+        }
+        a.setSpring(f);
+        a.setStartVelocity(velocity);
+        a.addUpdateListener((anim, value, v) -> setOffset(value));
+        a.addEndListener((anim, canceled, value, v) -> {
+            if (spring != anim) return;
+            card.setLive(false);
+            card.invalidate();
+            if (thenRemove && !canceled) finish();
+        });
+        spring = a;
+        card.setLive(true);
+        a.start();
+    }
+
+    private void focusFirstInput() {
+        EditText et = findEdit(content);
+        if (et == null) return;
+        et.requestFocus();
+        InputMethodManager imm =
+                (InputMethodManager) activity.getSystemService(Context.INPUT_METHOD_SERVICE);
+        if (imm != null) imm.showSoftInput(et, InputMethodManager.SHOW_IMPLICIT);
+    }
+
+    private static EditText findEdit(View v) {
+        if (v instanceof EditText) return (EditText) v;
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                EditText e = findEdit(g.getChildAt(i));
+                if (e != null) return e;
+            }
+        }
+        return null;
+    }
+
+    private void hideKeyboard() {
+        InputMethodManager imm =
+                (InputMethodManager) activity.getSystemService(Context.INPUT_METHOD_SERVICE);
+        if (imm != null) imm.hideSoftInputFromWindow(overlay.getWindowToken(), 0);
+    }
+
+    // ---- the draggable card -----------------------------------------------
+
+    private final class Card extends LiquidGlassView {
+        private final int slop;
+        private VelocityTracker tracker;
+        private boolean dragging;
+        private boolean fromHeader;
+        private float originRaw;
+        private float originOffset;
+        private float downRawX;
+        private float downRawY;
+
+        Card(Context c) {
+            super(c);
+            slop = ViewConfiguration.get(c).getScaledTouchSlop();
+        }
+
+        private void track(MotionEvent e) {
+            if (tracker == null) tracker = VelocityTracker.obtain();
+            tracker.addMovement(e);
+        }
+
+        private boolean maybeStart(MotionEvent e, boolean checkScroll) {
+            float dx = e.getRawX() - downRawX;
+            float dy = e.getRawY() - downRawY;
+            boolean go;
+            if (landscape) {
+                go = fromHeader && dx > slop && dx > Math.abs(dy) * 1.2f;
+            } else {
+                go = dy > slop && dy > Math.abs(dx) * 1.2f
+                        && (fromHeader || !checkScroll || !scroll.canScrollVertically(-1));
+            }
+            if (go) {
+                dragging = true;
+                if (spring != null) spring.cancel();
+                originRaw = landscape ? e.getRawX() : e.getRawY();
+                originOffset = offset();
+                card.setLive(true);
+                if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
+            }
+            return go;
+        }
+
+        @Override
+        public boolean onInterceptTouchEvent(MotionEvent e) {
+            switch (e.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    downRawX = e.getRawX();
+                    downRawY = e.getRawY();
+                    int[] loc = new int[2];
+                    getLocationOnScreen(loc);
+                    float localX = e.getRawX() - loc[0];
+                    float localY = e.getRawY() - loc[1];
+                    fromHeader = localY < header.getBottom()
+                            || (landscape && localX < Util.dp(getContext(), 28));
+                    dragging = false;
+                    if (tracker != null) tracker.recycle();
+                    tracker = null;
+                    track(e);
+                    return false;
+                case MotionEvent.ACTION_MOVE:
+                    track(e);
+                    return !dragging && maybeStart(e, true);
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL:
+                    if (tracker != null) {
+                        tracker.recycle();
+                        tracker = null;
+                    }
+                    return false;
+                default:
+                    return false;
+            }
+        }
+
+        @Override
+        public boolean onTouchEvent(MotionEvent e) {
+            switch (e.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    downRawX = e.getRawX();
+                    downRawY = e.getRawY();
+                    int[] loc = new int[2];
+                    getLocationOnScreen(loc);
+                    fromHeader = e.getRawY() - loc[1] < header.getBottom()
+                            || (landscape && e.getRawX() - loc[0] < Util.dp(getContext(), 28));
+                    dragging = false;
+                    if (tracker != null) tracker.recycle();
+                    tracker = null;
+                    track(e);
+                    return true;
+                case MotionEvent.ACTION_MOVE:
+                    track(e);
+                    if (!dragging && !maybeStart(e, false)) return true;
+                    float raw = landscape ? e.getRawX() : e.getRawY();
+                    float t = originOffset + (raw - originRaw);
+                    if (t < 0) t = t * 0.12f;
+                    setOffset(t);
+                    return true;
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL:
+                    if (dragging) {
+                        float vel = 0f;
+                        if (tracker != null) {
+                            tracker.computeCurrentVelocity(1000);
+                            vel = landscape ? tracker.getXVelocity() : tracker.getYVelocity();
+                        }
+                        float t2 = offset();
+                        boolean away = e.getActionMasked() == MotionEvent.ACTION_UP
+                                && (t2 > size * 0.35f || vel > 1200f) && vel > -600f;
+                        if (away) dismiss2(vel);
+                        else settle(0f, vel, false);
+                    }
+                    dragging = false;
+                    if (tracker != null) {
+                        tracker.recycle();
+                        tracker = null;
+                    }
+                    return true;
+                default:
+                    return true;
+            }
+        }
+
+        private void dismiss2(float vel) {
+            if (dismissed) return;
+            dismissed = true;
+            if (current == GlassSheet.this) current = null;
+            if (onDismiss != null) onDismiss.run();
+            if (keyboard) {
+                hideKeyboard();
+                activity.getWindow().setSoftInputMode(prevSoftInput);
+            }
+            settle(size, Math.max(0f, vel), true);
+        }
     }
 
     // ---- helpers ----------------------------------------------------------
@@ -225,7 +513,7 @@ final class GlassSheet {
         t.setText(s.toUpperCase());
         t.setTextSize(12);
         t.setTypeface(Typeface.DEFAULT_BOLD);
-        t.setTextColor(0xFF9EC0FF);
+        t.setTextColor(0x99FFFFFF);
         t.setLetterSpacing(0.08f);
         t.setPadding(0, Util.dp(c, 18), 0, Util.dp(c, 8));
         return t;

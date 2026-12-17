@@ -1,57 +1,53 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/lib_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/bg_app"
-    android:orientation="vertical">
+    android:background="#1A1A1D">
 
-    <!-- Header -->
     <LinearLayout
+        android:id="@+id/lib_content"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingStart="20dp"
-        android:paddingTop="14dp"
-        android:paddingEnd="14dp"
-        android:paddingBottom="6dp">
+        android:layout_height="match_parent"
+        android:orientation="vertical">
 
+        <!-- Header -->
         <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:orientation="vertical">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Video Player"
-                android:textColor="#FFFFFF"
-                android:textSize="26sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/header_count"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:textColor="#8FA3C7"
-                android:textSize="13sp" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:layout_width="wrap_content"
-            android:layout_height="48dp"
-            android:background="@drawable/bg_glass_pill"
+            android:layout_width="match_parent"
+            android:layout_height="64dp"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingStart="4dp"
-            android:paddingEnd="4dp">
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp">
+
+            <ImageButton
+                android:id="@+id/btn_back"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Back"
+                android:padding="10dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_arrow_back"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/title"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:singleLine="true"
+                android:text="Video Player"
+                android:textColor="#FFFFFF"
+                android:textSize="24sp" />
 
             <ImageButton
                 android:id="@+id/btn_search"
-                android:layout_width="42dp"
-                android:layout_height="42dp"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
                 android:background="?android:attr/selectableItemBackgroundBorderless"
                 android:contentDescription="Search"
                 android:padding="10dp"
@@ -60,148 +56,144 @@
 
             <ImageButton
                 android:id="@+id/btn_sort"
-                android:layout_width="42dp"
-                android:layout_height="42dp"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
                 android:background="?android:attr/selectableItemBackgroundBorderless"
                 android:contentDescription="Sort"
                 android:padding="10dp"
                 android:scaleType="fitCenter"
-                android:src="@drawable/ic_sort" />
+                android:src="@drawable/ic_dashboard" />
 
             <ImageButton
-                android:id="@+id/btn_url"
-                android:layout_width="42dp"
-                android:layout_height="42dp"
+                android:id="@+id/btn_settings"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
                 android:background="?android:attr/selectableItemBackgroundBorderless"
-                android:contentDescription="Open network stream"
+                android:contentDescription="Settings"
                 android:padding="10dp"
                 android:scaleType="fitCenter"
-                android:src="@drawable/ic_link" />
-
-            <ImageButton
-                android:id="@+id/btn_file"
-                android:layout_width="42dp"
-                android:layout_height="42dp"
-                android:background="?android:attr/selectableItemBackgroundBorderless"
-                android:contentDescription="Open file"
-                android:padding="10dp"
-                android:scaleType="fitCenter"
-                android:src="@drawable/ic_folder_open" />
+                android:src="@drawable/ic_settings" />
         </LinearLayout>
-    </LinearLayout>
 
-    <EditText
-        android:id="@+id/search"
-        android:layout_width="match_parent"
-        android:layout_height="48dp"
-        android:layout_marginStart="16dp"
-        android:layout_marginTop="6dp"
-        android:layout_marginEnd="16dp"
-        android:background="@drawable/bg_glass_pill"
-        android:hint="Search videos"
-        android:imeOptions="actionSearch"
-        android:inputType="text"
-        android:paddingStart="22dp"
-        android:paddingEnd="22dp"
-        android:singleLine="true"
-        android:textColor="#FFFFFF"
-        android:textColorHint="#8A94A8"
-        android:visibility="gone" />
-
-    <!-- Segmented tabs -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="46dp"
-        android:layout_marginStart="16dp"
-        android:layout_marginTop="8dp"
-        android:layout_marginEnd="16dp"
-        android:background="@drawable/bg_glass_pill"
-        android:orientation="horizontal"
-        android:padding="3dp">
-
-        <TextView
-            android:id="@+id/tab_folders"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:text="Folders"
-            android:textSize="14sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/tab_videos"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:text="All videos"
-            android:textSize="14sp"
-            android:textStyle="bold" />
-    </LinearLayout>
-
-    <TextView
-        android:id="@+id/path"
-        android:layout_width="wrap_content"
-        android:layout_height="38dp"
-        android:layout_marginStart="16dp"
-        android:layout_marginTop="8dp"
-        android:background="@drawable/bg_glass_pill"
-        android:gravity="center_vertical"
-        android:maxWidth="320dp"
-        android:paddingStart="18dp"
-        android:paddingEnd="18dp"
-        android:singleLine="true"
-        android:textColor="#BBD2FF"
-        android:textSize="14sp"
-        android:visibility="gone" />
-
-    <FrameLayout
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_marginTop="4dp"
-        android:layout_weight="1">
-
-        <ListView
-            android:id="@+id/list"
+        <EditText
+            android:id="@+id/search"
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:clipToPadding="false"
-            android:divider="@null"
-            android:paddingTop="4dp"
-            android:paddingBottom="16dp"
-            android:scrollbars="none" />
+            android:layout_height="46dp"
+            android:layout_marginStart="14dp"
+            android:layout_marginEnd="14dp"
+            android:layout_marginBottom="10dp"
+            android:background="@drawable/bg_search"
+            android:hint="Search videos"
+            android:imeOptions="actionSearch"
+            android:inputType="text"
+            android:paddingStart="18dp"
+            android:paddingEnd="18dp"
+            android:singleLine="true"
+            android:textColor="#FFFFFF"
+            android:textColorHint="#80808A"
+            android:textSize="15sp"
+            android:visibility="gone" />
 
-        <LinearLayout
-            android:id="@+id/empty_box"
+        <!-- Panel -->
+        <FrameLayout
+            android:id="@+id/panel"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            android:gravity="center_horizontal"
-            android:orientation="vertical"
-            android:padding="32dp"
-            android:visibility="gone">
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_panel">
 
-            <TextView
-                android:id="@+id/empty_text"
-                android:layout_width="wrap_content"
+            <ListView
+                android:id="@+id/list"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:clipToPadding="false"
+                android:divider="@null"
+                android:dividerHeight="0dp"
+                android:overScrollMode="never"
+                android:paddingTop="12dp"
+                android:paddingBottom="110dp"
+                android:listSelector="@android:color/transparent"
+                android:scrollbars="none" />
+
+            <LinearLayout
+                android:id="@+id/empty_box"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center"
-                android:textColor="#9AA6BD"
-                android:textSize="16sp" />
+                android:layout_gravity="center"
+                android:gravity="center_horizontal"
+                android:orientation="vertical"
+                android:padding="32dp"
+                android:visibility="gone">
 
-            <Button
-                android:id="@+id/btn_grant"
-                android:layout_width="wrap_content"
-                android:layout_height="46dp"
-                android:layout_marginTop="18dp"
-                android:background="@drawable/bg_chip_on"
-                android:paddingStart="28dp"
-                android:paddingEnd="28dp"
-                android:text="Allow access"
-                android:textAllCaps="false"
-                android:textColor="#FFFFFF"
-                android:visibility="gone" />
-        </LinearLayout>
-    </FrameLayout>
-</LinearLayout>
+                <ImageView
+                    android:layout_width="56dp"
+                    android:layout_height="56dp"
+                    android:alpha="0.35"
+                    android:src="@drawable/ic_movie" />
+
+                <TextView
+                    android:id="@+id/empty_text"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:gravity="center"
+                    android:textColor="#8C8C96"
+                    android:textSize="15sp" />
+
+                <Button
+                    android:id="@+id/btn_grant"
+                    android:layout_width="wrap_content"
+                    android:layout_height="46dp"
+                    android:layout_marginTop="18dp"
+                    android:background="@drawable/bg_chip_on"
+                    android:paddingStart="26dp"
+                    android:paddingEnd="26dp"
+                    android:text="Allow access"
+                    android:textAllCaps="false"
+                    android:textColor="#FFFFFF" />
+            </LinearLayout>
+        </FrameLayout>
+    </LinearLayout>
+
+    <!-- Floating bar: lives above the list so the glass can see it -->
+    <LinearLayout
+        android:id="@+id/bottom_row"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="18dp">
+
+        <com.example.videoplayer.GlassNavBar
+            android:id="@+id/nav"
+            android:layout_width="0dp"
+            android:layout_height="68dp"
+            android:layout_weight="1"
+            app:glassBlur="14dp"
+            app:glassCorner="34dp"
+            app:glassDepth="14dp"
+            app:glassTint="#3A101014" />
+
+        <com.example.videoplayer.LiquidGlassView
+            android:id="@+id/fab"
+            android:layout_width="68dp"
+            android:layout_height="68dp"
+            android:layout_marginStart="12dp"
+            android:visibility="gone"
+            app:glassBlur="14dp"
+            app:glassCorner="24dp"
+            app:glassDepth="14dp"
+            app:glassTint="#664C7DFF">
+
+            <ImageView
+                android:id="@+id/fab_icon"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:padding="20dp"
+                android:src="@drawable/ic_play" />
+        </com.example.videoplayer.LiquidGlassView>
+    </LinearLayout>
+</FrameLayout>

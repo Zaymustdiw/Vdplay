@@ -94,12 +94,14 @@ final class SubtitleSheet {
             fontChips.add(chip);
             addChip(a, fontRow, chip);
         }
-        TextView addFont = GlassSheet.chip(a, "+ Add font file", false);
-        addFont.setOnClickListener(v -> {
-            sheet.dismiss();
-            pickFont.run();
-        });
-        addChip(a, fontRow, addFont);
+        if (pickFont != null) {
+            TextView addFont = GlassSheet.chip(a, "+ Add font file", false);
+            addFont.setOnClickListener(v -> {
+                sheet.dismiss();
+                pickFont.run();
+            });
+            addChip(a, fontRow, addFont);
+        }
         box.addView(scroll(a, fontRow));
 
         // ---- style toggles ----

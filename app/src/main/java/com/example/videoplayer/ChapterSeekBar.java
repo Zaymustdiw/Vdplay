@@ -7,6 +7,10 @@ import android.util.AttributeSet;
 import android.view.MotionEvent;
 import android.view.View;
 
+import androidx.dynamicanimation.animation.FloatValueHolder;
+import androidx.dynamicanimation.animation.SpringAnimation;
+import androidx.dynamicanimation.animation.SpringForce;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -24,9 +28,9 @@ public class ChapterSeekBar extends View {
         void onScrubStop(long positionMs);
     }
 
-    private static final int COLOR_PLAYED = 0xFF3B7BFF;
-    private static final int COLOR_BUFFERED = 0xFFA0A0A0;
-    private static final int COLOR_TRACK = 0xFF6E6E6E;
+    private static final int COLOR_PLAYED = 0xFF4C7DFF;
+    private static final int COLOR_BUFFERED = 0x80FFFFFF;
+    private static final int COLOR_TRACK = 0x40FFFFFF;
 
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final float density;
@@ -38,6 +42,13 @@ public class ChapterSeekBar extends View {
     private boolean dragging;
     private Listener listener;
 
+    // Spring-driven thumb: grows while held, stretches with finger speed.
+    private final FloatValueHolder growValue = new FloatValueHolder(0f);
+    private final FloatValueHolder stretchValue = new FloatValueHolder(0f);
+    private SpringAnimation growSpring;
+    private SpringAnimation stretchSpring;
+    private float lastX;
+
     public ChapterSeekBar(Context context) {
         this(context, null);
     }
@@ -45,6 +56,14 @@ public class ChapterSeekBar extends View {
     public ChapterSeekBar(Context context, AttributeSet attrs) {
         super(context, attrs);
         density = context.getResources().getDisplayMetrics().density;
+        growSpring = new SpringAnimation(growValue);
+        growSpring.setSpring(new SpringForce(0f).setStiffness(520f).setDampingRatio(0.5f));
+        growSpring.setMinimumVisibleChange(0.002f);
+        growSpring.addUpdateListener((a, v, vel) -> invalidate());
+        stretchSpring = new SpringAnimation(stretchValue);
+        stretchSpring.setSpring(new SpringForce(0f).setStiffness(300f).setDampingRatio(0.55f));
+        stretchSpring.setMinimumVisibleChange(0.002f);
+        stretchSpring.addUpdateListener((a, v, vel) -> invalidate());
     }
 
     public void setListener(Listener l) {
@@ -72,7 +91,7 @@ public class ChapterSeekBar extends View {
     protected void onMeasure(int widthSpec, int heightSpec) {
         setMeasuredDimension(
                 resolveSize((int) dp(200), widthSpec),
-                resolveSize((int) dp(40), heightSpec));
+                resolveSize((int) dp(44), heightSpec));
     }
 
     @Override
@@ -80,7 +99,8 @@ public class ChapterSeekBar extends View {
         float padL = dp(8);
         float w = getWidth() - 2 * padL;
         float cy = getHeight() / 2f;
-        float th = dp(dragging ? 5 : 3);
+        float grow = growValue.getValue();
+        float th = dp(3) + dp(3) * Math.max(0f, Math.min(1.4f, grow));
 
         // Segment boundaries: 0, each chapter start inside the media, duration.
         List<Long> bounds = new ArrayList<>();
@@ -109,8 +129,16 @@ public class ChapterSeekBar extends View {
         }
 
         if (duration > 0) {
+            float r = dp(7) + dp(5) * grow;
+            float st = stretchValue.getValue();
+            float rx = r * (1f + st);
+            float ry = r * (1f - st * 0.25f);
+            if (grow > 0.02f) {
+                paint.setColor(0x33FFFFFF);
+                canvas.drawCircle(playedX, cy, r + dp(9) * Math.min(1f, grow), paint);
+            }
             paint.setColor(0xFFFFFFFF);
-            canvas.drawCircle(playedX, cy, dp(dragging ? 10 : 8), paint);
+            canvas.drawOval(playedX - rx, cy - ry, playedX + rx, cy + ry, paint);
         }
     }
 
@@ -125,17 +153,28 @@ public class ChapterSeekBar extends View {
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
                 dragging = true;
+                lastX = e.getX();
+                growSpring.animateToFinalPosition(1f);
                 if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
                 if (listener != null) listener.onScrubStart();
                 moveTo(e.getX());
                 return true;
             case MotionEvent.ACTION_MOVE:
-                if (dragging) moveTo(e.getX());
+                if (dragging) {
+                    float dx = e.getX() - lastX;
+                    lastX = e.getX();
+                    float target = Math.max(-0.7f, Math.min(0.7f, dx / dp(10)));
+                    stretchValue.setValue(Math.abs(target));
+                    stretchSpring.animateToFinalPosition(0f);
+                    moveTo(e.getX());
+                }
                 return true;
             case MotionEvent.ACTION_UP:
             case MotionEvent.ACTION_CANCEL:
                 if (dragging) {
                     dragging = false;
+                    growSpring.animateToFinalPosition(0f);
+                    stretchSpring.animateToFinalPosition(0f);
                     invalidate();
                     if (listener != null) listener.onScrubStop(position);
                 }

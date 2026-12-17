@@ -1,0 +1,9 @@
+<resources>
+    <declare-styleable name="LiquidGlassView">
+        <!-- Corner radius; negative means a full pill/circle -->
+        <attr name="glassCorner" format="dimension" />
+        <attr name="glassTint" format="color" />
+        <attr name="glassBlur" format="dimension" />
+        <attr name="glassDepth" format="dimension" />
+    </declare-styleable>
+</resources>

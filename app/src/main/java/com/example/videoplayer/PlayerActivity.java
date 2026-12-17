@@ -111,6 +111,8 @@ public class PlayerActivity extends Activity {
     private boolean audioOnly;
     private boolean controlsVisible = true;
     private boolean scrubbing;
+    private LiquidGlassView[] glass;
+    private boolean ciRan;
     private boolean orientationChosen;
     private int resizeIdx;
     private int orientIdx = -1;
@@ -270,6 +272,32 @@ public class PlayerActivity extends Activity {
         tvIndicator = findViewById(R.id.indicator);
         tvAudioOnly = findViewById(R.id.audio_only);
         seek = findViewById(R.id.seek);
+
+        glass = new LiquidGlassView[]{
+                findViewById(R.id.glass_back), findViewById(R.id.glass_actions),
+                findViewById(R.id.glass_play), findViewById(R.id.glass_tools)};
+        for (LiquidGlassView g : glass) g.setSource(playerView);
+        for (View b : new View[]{btnPrev, btnNext, btnPlay, btnLock, btnAspect, btnPip,
+                btnHeadphones, btnRepeat, btnShuffle, btnRotate, btnSubs, btnAudio, tvHw,
+                findViewById(R.id.btn_playlist)}) {
+            Fx.press(b);
+        }
+        Fx.press(btnPlay, findViewById(R.id.glass_play));
+        Fx.press(findViewById(R.id.btn_back), findViewById(R.id.glass_back));
+    }
+
+    /** The glass only needs to redraw every frame while something behind it is moving. */
+    private void updateGlassLive() {
+        if (glass == null) return;
+        boolean live = controlsVisible && !locked
+                && (scrubbing || (player != null && player.isPlaying()));
+        for (LiquidGlassView g : glass) g.setLive(live);
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (GlassSheet.dismissCurrent(this)) return;
+        super.onBackPressed();
     }
 
     private void setupClicks() {
@@ -302,6 +330,7 @@ public class PlayerActivity extends Activity {
             @Override
             public void onScrubStart() {
                 scrubbing = true;
+                updateGlassLive();
                 handler.removeCallbacks(hideControlsRunnable);
             }
 
@@ -309,11 +338,13 @@ public class PlayerActivity extends Activity {
             public void onScrubMove(long positionMs) {
                 tvTime.setText(Util.fmtTime(positionMs) + " / " + Util.fmtTime(duration()));
                 updateChapterLabel(positionMs);
+                showIndicator(Util.fmtTime(positionMs), 900);
             }
 
             @Override
             public void onScrubStop(long positionMs) {
                 scrubbing = false;
+                updateGlassLive();
                 if (player != null) player.seekTo(positionMs);
                 scheduleHide();
             }
@@ -398,12 +429,32 @@ public class PlayerActivity extends Activity {
         player.play();
         onItemChanged();
         updateAllIcons();
+        if (!ciRan && getIntent().hasExtra("ci_sheet")) {
+            ciRan = true;
+            handler.postDelayed(this::ciHook, 3000);
+        }
+    }
+
+    /** Test hook used by the screenshot job: opens a sheet or scrubs the bar. */
+    private void ciHook() {
+        String what = getIntent().getStringExtra("ci_sheet");
+        if (what == null || player == null) return;
+        switch (what) {
+            case "speed": showSpeedDialog(); break;
+            case "playlist": showPlaylist(); break;
+            case "chapters": showChapterDialog(); break;
+            case "audio": showTrackDialog(C.TRACK_TYPE_AUDIO); break;
+            case "subs": showTrackDialog(C.TRACK_TYPE_TEXT); break;
+            case "style": showSubtitleStyle(); break;
+            default: break;
+        }
     }
 
     private final class PlayerListener implements Player.Listener {
         @Override
         public void onIsPlayingChanged(boolean isPlaying) {
             updatePlayIcon();
+            updateGlassLive();
             if (isPlaying) scheduleHide();
             else handler.removeCallbacks(hideControlsRunnable);
         }
@@ -472,6 +523,8 @@ public class PlayerActivity extends Activity {
         if (item == null) return;
         CharSequence title = item.mediaMetadata.title;
         tvTitle.setText(title == null ? item.mediaId : title);
+        Util.markPlayed(this, item.mediaId);
+        Util.setLast(this, item.mediaId, title == null ? item.mediaId : title.toString());
         updateNavIcons();
 
         chapters = new ArrayList<>();
@@ -669,6 +722,7 @@ public class PlayerActivity extends Activity {
         if (on) {
             controlsVisible = false;
             controls.setVisibility(View.GONE);
+            updateGlassLive();
             btnUnlock.setVisibility(View.VISIBLE);
             handler.removeCallbacks(hideUnlockRunnable);
             handler.postDelayed(hideUnlockRunnable, 2500);
@@ -945,11 +999,13 @@ public class PlayerActivity extends Activity {
         controls.animate().cancel();
         controls.setVisibility(View.VISIBLE);
         controls.setAlpha(1f);
+        updateGlassLive();
         scheduleHide();
     }
 
     private void hideControls() {
         controlsVisible = false;
+        updateGlassLive();
         controls.animate().alpha(0f).setDuration(200).withEndAction(() -> {
             if (!controlsVisible) controls.setVisibility(View.GONE);
         }).start();

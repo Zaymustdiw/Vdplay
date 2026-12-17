@@ -1,0 +1,5 @@
+<resources>
+    <item name="tag_spring_sx" type="id" />
+    <item name="tag_spring_sy" type="id" />
+    <item name="tag_spring_tx" type="id" />
+</resources>
