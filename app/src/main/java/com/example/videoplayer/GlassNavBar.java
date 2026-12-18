@@ -84,6 +84,7 @@ public class GlassNavBar extends LiquidGlassView {
         }
         selected = Math.min(selected, Math.max(0, count - 1));
         refreshIcons(selected * 1f);
+        layoutBlob();
         post(() -> placeBlob(selected, false));
     }
 
@@ -102,11 +103,18 @@ public class GlassNavBar extends LiquidGlassView {
     @Override
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         super.onSizeChanged(w, h, oldw, oldh);
-        if (count == 0) return;
+        layoutBlob();
+    }
+
+    /** Sizes the blob to one tab cell. Needs both the icons and the bar's size, in either order. */
+    private void layoutBlob() {
+        int w = getWidth();
+        int h = getHeight();
+        if (count == 0 || w <= 0 || h <= 0) return;
         cellW = (w - 2f * pad) / count;
         blobW = cellW - 6 * density;
-        LayoutParams lp = (LayoutParams) blob.getLayoutParams();
         int ph = Math.round(7 * density);
+        LayoutParams lp = (LayoutParams) blob.getLayoutParams();
         lp.width = Math.round(blobW);
         lp.height = h - 2 * ph;
         lp.gravity = Gravity.START | Gravity.CENTER_VERTICAL;
