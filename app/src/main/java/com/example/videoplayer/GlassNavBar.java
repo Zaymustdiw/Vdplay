@@ -1,25 +1,28 @@
 package com.example.videoplayer;
 
 import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.LinearGradient;
+import android.graphics.Paint;
+import android.graphics.RectF;
+import android.graphics.Shader;
 import android.util.AttributeSet;
-import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.VelocityTracker;
-import android.view.View;
 import android.view.ViewGroup;
-import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 
-import androidx.dynamicanimation.animation.DynamicAnimation;
+import androidx.dynamicanimation.animation.FloatValueHolder;
 import androidx.dynamicanimation.animation.SpringAnimation;
 import androidx.dynamicanimation.animation.SpringForce;
 
 /**
  * Floating liquid-glass tab bar. A glossy blob sits behind the selected icon; you can drag it
  * along the bar and it stretches with your finger's speed, then springs onto the nearest tab.
- * A tap on any icon sends the blob there.
+ * A tap on any icon sends the blob there. The blob is drawn by the bar itself (not a child
+ * view) so its size and position are always exact.
  */
 public class GlassNavBar extends LiquidGlassView {
 
@@ -28,10 +31,19 @@ public class GlassNavBar extends LiquidGlassView {
         boolean onItem(int index);
     }
 
-    private final View blob;
     private final LinearLayout row;
     private final float density;
     private final int pad;
+    private final Paint blobFill = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint blobRim = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final RectF blobRect = new RectF();
+
+    // Blob state: left edge in px, grow (1 = rest), stretch (extra width factor).
+    private final FloatValueHolder posValue = new FloatValueHolder(0f);
+    private final FloatValueHolder growValue = new FloatValueHolder(1f);
+    private SpringAnimation posSpring;
+    private SpringAnimation growSpring;
+    private float stretch;
 
     private int count;
     private int selected;
@@ -41,7 +53,6 @@ public class GlassNavBar extends LiquidGlassView {
     private boolean holding;
     private float grabOffset;
     private VelocityTracker tracker;
-    private SpringAnimation moveSpring;
     private Listener listener;
 
     public GlassNavBar(Context context) {
@@ -53,16 +64,20 @@ public class GlassNavBar extends LiquidGlassView {
         density = context.getResources().getDisplayMetrics().density;
         pad = Math.round(6 * density);
 
-        blob = new View(context);
-        blob.setBackgroundResource(R.drawable.bg_nav_blob);
-        addView(blob, new LayoutParams(Math.round(60 * density),
-                ViewGroup.LayoutParams.MATCH_PARENT, Gravity.START));
+        blobRim.setStyle(Paint.Style.STROKE);
+        blobRim.setStrokeWidth(Math.max(1f, density));
+        blobRim.setColor(0x59FFFFFF);
 
         row = new LinearLayout(context);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setPadding(pad, 0, pad, 0);
         addView(row, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT));
+
+        growSpring = new SpringAnimation(growValue);
+        growSpring.setSpring(new SpringForce(1f).setStiffness(600f).setDampingRatio(0.55f));
+        growSpring.setMinimumVisibleChange(0.002f);
+        growSpring.addUpdateListener((a, v, vel) -> invalidate());
     }
 
     public void setListener(Listener l) {
@@ -83,83 +98,76 @@ public class GlassNavBar extends LiquidGlassView {
                     ViewGroup.LayoutParams.MATCH_PARENT, 1f));
         }
         selected = Math.min(selected, Math.max(0, count - 1));
-        refreshIcons(selected * 1f);
-        layoutBlob();
-        post(() -> placeBlob(selected, false));
+        measureCells();
+        snapTo(selected);
     }
 
     public void setSelected(int index, boolean animate) {
         if (count == 0) return;
         selected = Math.max(0, Math.min(count - 1, index));
-        if (!holding) placeBlob(selected, animate);
+        if (holding) return;
+        if (animate) springTo(blobLeft(selected), 0f);
+        else snapTo(selected);
     }
 
     public int getSelectedIndex() {
         return selected;
     }
 
-    // ---- layout -----------------------------------------------------------
+    // ---- geometry ---------------------------------------------------------
 
     @Override
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         super.onSizeChanged(w, h, oldw, oldh);
-        layoutBlob();
+        measureCells();
+        if (!holding) snapTo(selected);
+        blobFill.setShader(new LinearGradient(0, 0, 0, h,
+                new int[]{0x4DFFFFFF, 0x26FFFFFF}, null, Shader.TileMode.CLAMP));
     }
 
-    /** Sizes the blob to one tab cell. Needs both the icons and the bar's size, in either order. */
-    private void layoutBlob() {
+    private void measureCells() {
         int w = getWidth();
-        int h = getHeight();
-        if (count == 0 || w <= 0 || h <= 0) return;
+        if (count == 0 || w <= 0) return;
         cellW = (w - 2f * pad) / count;
         blobW = cellW - 6 * density;
-        int ph = Math.round(7 * density);
-        LayoutParams lp = (LayoutParams) blob.getLayoutParams();
-        lp.width = Math.round(blobW);
-        lp.height = h - 2 * ph;
-        lp.gravity = Gravity.START | Gravity.CENTER_VERTICAL;
-        lp.topMargin = 0;
-        lp.bottomMargin = 0;
-        blob.setLayoutParams(lp);
-        blob.setTranslationX(blobLeft(selected));
     }
 
     private float blobLeft(float cell) {
         return pad + cell * cellW + (cellW - blobW) / 2f;
     }
 
-    private void placeBlob(int index, boolean animate) {
-        if (cellW <= 0) {
-            cellW = (getWidth() - 2f * pad) / Math.max(1, count);
-            blobW = cellW - 6 * density;
-        }
-        float target = blobLeft(index);
-        refreshIcons(index);
-        if (!animate) {
-            if (moveSpring != null) moveSpring.cancel();
-            blob.setTranslationX(target);
-            return;
-        }
-        springTo(target, 0f);
+    private void snapTo(int cell) {
+        if (posSpring != null) posSpring.cancel();
+        posValue.setValue(blobLeft(cell));
+        stretch = 0f;
+        refreshIcons(cell);
+        invalidate();
     }
 
     private void springTo(float target, float velocity) {
-        if (moveSpring != null) moveSpring.cancel();
-        SpringAnimation a = new SpringAnimation(blob, DynamicAnimation.TRANSLATION_X);
-        SpringForce f = new SpringForce(target);
-        f.setStiffness(420f);
-        f.setDampingRatio(0.62f);
-        a.setSpring(f);
+        if (posSpring != null) posSpring.cancel();
+        SpringAnimation a = new SpringAnimation(posValue);
+        a.setSpring(new SpringForce(target).setStiffness(420f).setDampingRatio(0.62f));
+        a.setMinimumVisibleChange(0.5f);
         a.setStartVelocity(velocity);
         a.addUpdateListener((anim, value, v) -> {
+            stretch = Math.min(0.22f, Math.abs(v) / 9000f);
             refreshIcons((value - pad - (cellW - blobW) / 2f) / cellW);
-            blob.setScaleX(1f + Math.min(0.22f, Math.abs(v) / 9000f));
+            invalidate();
         });
         a.addEndListener((anim, canceled, value, v) -> {
-            if (!canceled) blob.setScaleX(1f);
+            if (!canceled) {
+                stretch = 0f;
+                invalidate();
+            }
         });
-        moveSpring = a;
+        posSpring = a;
         a.start();
+    }
+
+    private void growTo(float target) {
+        growSpring.getSpring().setFinalPosition(target);
+        growSpring.start();
     }
 
     /** Brightens the icons the blob is over. {@code at} is the blob's position in cell units. */
@@ -168,6 +176,30 @@ public class GlassNavBar extends LiquidGlassView {
             float d = Math.min(1f, Math.abs(i - at));
             ((ImageView) row.getChildAt(i)).setImageAlpha(Math.round(255 * (0.62f + 0.38f * (1f - d))));
         }
+    }
+
+    // ---- drawing ----------------------------------------------------------
+
+    @Override
+    protected void dispatchDraw(Canvas canvas) {
+        if (count > 0 && blobW > 0) {
+            float h = getHeight();
+            float inset = 7 * density;
+            float left = posValue.getValue();
+            float cx = left + blobW / 2f;
+            float cy = h / 2f;
+            float g = growValue.getValue();
+            float sx = g * (1f + stretch);
+            float sy = g * (1f - stretch * 0.3f);
+            blobRect.set(left, inset, left + blobW, h - inset);
+            float r = blobRect.height() / 2f;
+            canvas.save();
+            canvas.scale(sx, sy, cx, cy);
+            canvas.drawRoundRect(blobRect, r, r, blobFill);
+            canvas.drawRoundRect(blobRect, r, r, blobRim);
+            canvas.restore();
+        }
+        super.dispatchDraw(canvas);
     }
 
     // ---- touch ------------------------------------------------------------
@@ -182,13 +214,13 @@ public class GlassNavBar extends LiquidGlassView {
                 if (tracker != null) tracker.recycle();
                 tracker = VelocityTracker.obtain();
                 tracker.addMovement(e);
-                if (moveSpring != null) moveSpring.cancel();
-                float left = blob.getTranslationX();
+                if (posSpring != null) posSpring.cancel();
+                float left = posValue.getValue();
                 boolean onBlob = e.getX() >= left && e.getX() <= left + blobW;
                 // Grab the blob where it is touched; a tap elsewhere pulls it under the finger.
                 grabOffset = onBlob ? e.getX() - left : blobW / 2f;
                 hover = -1;
-                Fx.scaleTo(blob, 1.14f, 700f, 0.7f);
+                growTo(1.1f);
                 dragTo(e.getX());
                 return true;
             }
@@ -206,15 +238,15 @@ public class GlassNavBar extends LiquidGlassView {
                     tracker = null;
                 }
                 holding = false;
-                Fx.scaleTo(blob, 1f, 380f, 0.45f);
-                float centre = blob.getTranslationX() + blobW / 2f + vel * 0.08f;
-                int cell = Math.max(0, Math.min(count - 1,
-                        (int) ((centre - pad) / cellW)));
-                if (e.getActionMasked() == MotionEvent.ACTION_CANCEL) cell = selected;
+                growTo(1f);
+                float centre = posValue.getValue() + blobW / 2f + vel * 0.08f;
+                int cell = Math.max(0, Math.min(count - 1, (int) ((centre - pad) / cellW)));
+                boolean up = e.getActionMasked() == MotionEvent.ACTION_UP;
+                if (!up) cell = selected;
                 int previous = selected;
                 selected = cell;
                 springTo(blobLeft(cell), vel);
-                if (cell != previous || e.getActionMasked() == MotionEvent.ACTION_UP) {
+                if (up) {
                     boolean keep = listener == null || listener.onItem(cell);
                     if (!keep) {
                         selected = previous;
@@ -232,9 +264,10 @@ public class GlassNavBar extends LiquidGlassView {
         float min = blobLeft(0) - 6 * density;
         float max = blobLeft(count - 1) + 6 * density;
         float left = Math.max(min, Math.min(max, x - grabOffset));
-        blob.setTranslationX(left);
+        posValue.setValue(left);
         float at = (left - pad - (cellW - blobW) / 2f) / cellW;
         refreshIcons(at);
+        invalidate();
         int cell = Math.max(0, Math.min(count - 1, Math.round(at)));
         if (cell != hover) {
             if (hover != -1) performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
